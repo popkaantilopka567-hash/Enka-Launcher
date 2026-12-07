@@ -6,72 +6,53 @@ Item {
     signal openMods(string id)
     signal openConsole
 
-    ColumnLayout {
+    GridView {
+        id: grid
         anchors.fill: parent
-        spacing: 18
+        anchors.leftMargin: 6
+        clip: true
+        model: Instances
+        readonly property int cols: Math.max(1, Math.floor(width / 150))
+        cellWidth: Math.floor(width / cols)
+        cellHeight: 152
+        boundsBehavior: Flickable.StopAtBounds
 
-        RowLayout {
-            Layout.fillWidth: true
-            Column {
-                Text { text: "Instances"; color: Theme.text; font.pixelSize: 28; font.weight: Font.Bold; font.family: Theme.head }
-                Text {
-                    text: Instances.count === 0 ? "Nothing here yet" : Instances.count + (Instances.count === 1 ? " instance" : " instances")
-                    color: Theme.dim
-                    font.pixelSize: 13
-                }
-            }
-            Item { Layout.fillWidth: true }
-            GButton { text: "New instance"; icon: "calendar-add"; primary: true; onClicked: newDialog.open() }
-        }
-
-        GridView {
-            id: grid
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            model: Instances
-            readonly property int cols: Math.max(1, Math.floor(width / 230))
-            cellWidth: Math.floor(width / cols)
-            cellHeight: 214
-            boundsBehavior: Flickable.StopAtBounds
-
-            delegate: Item {
-                width: grid.cellWidth
-                height: grid.cellHeight
-                InstanceTile {
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    name: model.name
-                    version: model.version
-                    loader: model.loader
-                    playtime: model.playtime
-                    colorIdx: model.colorIdx
-                    active: Game.busy && Game.activeId === model.iid
-                    onPlay: { if (!Game.busy) { Game.launch(model.iid); page.openConsole() } }
-                    onMenu: function (x, y) {
-                        menu.target = model.iid
-                        menu.popup0(mapToItem(page, x, y))
-                    }
+        delegate: Item {
+            width: grid.cellWidth
+            height: grid.cellHeight
+            InstanceTile {
+                anchors.fill: parent
+                anchors.margins: 4
+                name: model.name
+                version: model.version
+                loader: model.loader
+                playtime: model.playtime
+                colorIdx: model.colorIdx
+                active: Game.busy && Game.activeId === model.iid
+                onPlay: { if (!Game.busy) { Game.launch(model.iid); page.openConsole() } }
+                onMenu: function (x, y) {
+                    menu.target = model.iid
+                    menu.popup0(mapToItem(page, x, y))
                 }
             }
         }
     }
 
-    // empty state
     Column {
         anchors.centerIn: parent
         visible: Instances.count === 0
-        spacing: 10
+        spacing: 8
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "No instances yet"
+            text: "Пока нет сборок"
             color: Theme.text
             font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.family: Theme.head
+            font.weight: Font.Bold
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Create one to pick a Minecraft version and loader."
+            text: "Нажмите на значок календаря слева, чтобы создать первую"
             color: Theme.dim
             font.pixelSize: 13
         }
@@ -80,12 +61,12 @@ Item {
     ActionMenu {
         id: menu
         property string target
-        items: [{label: "Play", danger: false}, {label: "Mods", danger: false},
-                {label: "Open folder", danger: false}, {label: "Edit", danger: false},
-                {label: "Delete", danger: true}]
+        items: [{label: "Играть", danger: false}, {label: "Моды", danger: false},
+                {label: "Открыть папку", danger: false}, {label: "Изменить", danger: false},
+                {label: "Удалить", danger: true}]
         function popup0(p) {
-            x = Math.min(p.x, page.width - width - 4)
-            y = Math.min(p.y, page.height - 220)
+            x = Math.max(0, Math.min(p.x, page.width - width - 4))
+            y = Math.max(0, Math.min(p.y, page.height - 230))
             open()
         }
         onTriggered: function (i) {
@@ -97,7 +78,6 @@ Item {
         }
     }
 
-    NewInstanceDialog { id: newDialog }
     EditInstanceDialog { id: editDialog }
 
     GDialog {
@@ -106,19 +86,19 @@ Item {
         dialogWidth: 380
         contentItem: Column {
             spacing: 16
-            Text { text: "Delete instance?"; color: Theme.text; font.pixelSize: 18; font.weight: Font.DemiBold; font.family: Theme.head }
+            Text { text: "Удалить сборку?"; color: Theme.text; font.pixelSize: 20; font.weight: Font.Bold; font.family: Theme.head }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "All of its worlds, mods and settings will be permanently removed."
+                text: "Миры, моды и настройки этой сборки будут удалены без возможности восстановления."
                 color: Theme.dim
                 font.pixelSize: 13
             }
             Row {
                 spacing: 10
                 anchors.right: parent.right
-                GButton { text: "Cancel"; onClicked: confirm.close() }
-                GButton { text: "Delete"; danger: true; onClicked: { Instances.remove(confirm.target); confirm.close() } }
+                GButton { text: "Отмена"; onClicked: confirm.close() }
+                GButton { text: "Удалить"; danger: true; onClicked: { Instances.remove(confirm.target); confirm.close() } }
             }
         }
     }

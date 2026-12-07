@@ -8,8 +8,14 @@
 
 static const QString kApi = QStringLiteral("https://api.modrinth.com/v2");
 
+static QStringList loadersFor(const QString &l) {
+    if (l == "quilt") return {"quilt", "fabric"}; // Quilt runs Fabric mods
+    return {l};
+}
+
 struct ModsModel::InstallCtx {
-    QString modsDir, mc, loader;
+    QString modsDir, mc;
+    QStringList loaders;
     QSet<QString> visited;
     QList<DlJob> jobs;
     QStringList errors;
@@ -52,13 +58,15 @@ void ModsModel::search(const QString &text, const QString &instanceId) {
     const Instance *inst = m_instances->find(instanceId);
     if (!inst) return;
     if (inst->loader == "vanilla") {
-        emit message(tr("Vanilla instances can't use mods. Create a Fabric instance first."), true);
+        emit message(tr("В Vanilla-сборках моды не работают. Создайте сборку с Fabric, Quilt, Forge или NeoForge."), true);
         return;
     }
     QJsonArray facets;
     facets.append(QJsonArray{QStringLiteral("project_type:mod")});
     facets.append(QJsonArray{"versions:" + inst->version});
-    facets.append(QJsonArray{"categories:" + inst->loader});
+    QJsonArray cats;
+    for (const QString &l : loadersFor(inst->loader)) cats.append("categories:" + l);
+    facets.append(cats);
     const QString facetStr = QString::fromUtf8(QJsonDocument(facets).toJson(QJsonDocument::Compact));
     const QString q = QStringLiteral("query=%1&limit=30&index=%2&facets=%3")
                           .arg(enc(text.trimmed()), text.trimmed().isEmpty() ? "downloads" : "relevance", enc(facetStr));
@@ -73,7 +81,7 @@ void ModsModel::search(const QString &text, const QString &instanceId) {
         m_loading = false;
         emit loadingChanged();
         if (!err.isEmpty()) {
-            emit message(tr("Modrinth search failed: %1").arg(err), true);
+            emit message(tr("Ошибка поиска Modrinth: %1").arg(err), true);
             return;
         }
         beginResetModel();
@@ -94,7 +102,7 @@ void ModsModel::install(const QString &projectId, const QString &instanceId) {
     auto c = CtxP::create();
     c->modsDir = modsDir(instanceId);
     c->mc = inst->version;
-    c->loader = inst->loader;
+    c->loaders = loadersFor(inst->loader);
     m_installing = true;
     emit loadingChanged();
     resolve(c, projectId, 0);
@@ -106,7 +114,7 @@ void ModsModel::resolve(const CtxP &c, const QString &projectId, int depth) {
     ++c->pending;
     const QString url = QStringLiteral("%1/project/%2/version?game_versions=%3&loaders=%4")
                             .arg(kApi, projectId, enc(QStringLiteral("[\"%1\"]").arg(c->mc)),
-                                 enc(QStringLiteral("[\"%1\"]").arg(c->loader)));
+                                 enc(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(c->loaders)).toJson(QJsonDocument::Compact))));
     Net::getJson(QUrl(url), this, [this, c, depth](const QJsonDocument &doc, const QString &err) {
         if (!err.isEmpty()) {
             c->errors << err;
@@ -117,7 +125,7 @@ void ModsModel::resolve(const CtxP &c, const QString &projectId, int depth) {
                 if (v.toObject()["version_type"].toString() == "release") { pick = v.toObject(); break; }
             if (pick.isEmpty() && !versions.isEmpty()) pick = versions[0].toObject();
             if (pick.isEmpty()) {
-                c->errors << tr("no compatible version for %1").arg(c->mc);
+                c->errors << tr("нет подходящей версии для %1").arg(c->mc);
             } else {
                 const QJsonArray files = pick["files"].toArray();
                 QJsonObject file = files.isEmpty() ? QJsonObject() : files[0].toObject();
@@ -148,7 +156,7 @@ void ModsModel::finishInstall(const CtxP &c) {
     if (c->jobs.isEmpty()) {
         m_installing = false;
         emit loadingChanged();
-        emit message(c->errors.isEmpty() ? tr("Nothing to install.") : tr("Install failed: %1").arg(c->errors.first()), true);
+        emit message(c->errors.isEmpty() ? tr("Нечего устанавливать.") : tr("Не удалось установить: %1").arg(c->errors.first()), true);
         return;
     }
     auto *dl = new Downloader(4, this);
@@ -158,8 +166,8 @@ void ModsModel::finishInstall(const CtxP &c) {
         m_installing = false;
         emit loadingChanged();
         emit installedChanged();
-        if (ok) emit message(n == 1 ? tr("Mod installed.") : tr("Installed %1 files (including dependencies).").arg(n), false);
-        else emit message(tr("Download failed: %1").arg(err), true);
+        if (ok) emit message(n == 1 ? tr("Мод установлен.") : tr("Установлено файлов: %1 (с зависимостями).").arg(n), false);
+        else emit message(tr("Ошибка загрузки: %1").arg(err), true);
     });
     dl->start(c->jobs);
 }

@@ -25,12 +25,17 @@ qt_add_executable(EnkaLauncher WIN32
     src/Installer.cpp src/Installer.h
     src/Game.cpp     src/Game.h
     src/Modrinth.cpp src/Modrinth.h
+    src/Accounts.cpp src/Accounts.h
+    src/Loaders.cpp src/Loaders.h
 )
 
 # ---- QML module -------------------------------------------------------------
 set(QML_SOURCES
     qml/Main.qml
-    qml/MeshBackground.qml
+    qml/RoundedImage.qml
+    qml/GradientText.qml
+    qml/SkinHead.qml
+    qml/AccountsPage.qml
     qml/GlassCard.qml
     qml/GButton.qml
     qml/GChip.qml
@@ -54,7 +59,9 @@ qt_add_qml_module(EnkaLauncher
     RESOURCE_PREFIX /qt/qml
     QML_FILES ${QML_SOURCES}
     RESOURCES
-        assets/bg.jpg
+        assets/bg2.jpg
+        assets/cat-pink.png
+        assets/glow.png
         assets/cat.png
         assets/TTRuns-Bold.ttf
         assets/icons/users.png          assets/icons/users-dark.png
@@ -67,19 +74,21 @@ qt_add_qml_module(EnkaLauncher
         assets/icons/console.png        assets/icons/console-dark.png
 )
 
-# ---- Mesh gradient shader (compiled to .qsb at build time) -------------------
-set(MESH_QSB ${CMAKE_CURRENT_BINARY_DIR}/mesh.frag.qsb)
-add_custom_command(
-    OUTPUT ${MESH_QSB}
-    COMMAND Qt6::qsb --glsl "100 es,120,150" --hlsl 50 --msl 12
-            -o ${MESH_QSB} ${CMAKE_CURRENT_SOURCE_DIR}/shaders/mesh.frag
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shaders/mesh.frag
-    VERBATIM)
-target_sources(EnkaLauncher PRIVATE ${MESH_QSB})
-qt_add_resources(EnkaLauncher "shaders"
-    PREFIX "/"
-    BASE ${CMAKE_CURRENT_BINARY_DIR}
-    FILES ${MESH_QSB})
+# ---- Shaders (compiled to .qsb at build time) -------------------------------
+function(enka_shader name)
+    set(out ${CMAKE_CURRENT_BINARY_DIR}/${name}.qsb)
+    add_custom_command(
+        OUTPUT ${out}
+        COMMAND Qt6::qsb --glsl "100 es,120,150" --hlsl 50 --msl 12
+                -o ${out} ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${name}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${name}
+        VERBATIM)
+    target_sources(EnkaLauncher PRIVATE ${out})
+    string(REPLACE "." "_" rname ${name})
+    qt_add_resources(EnkaLauncher "sh_${rname}" PREFIX "/" BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${out})
+endfunction()
+enka_shader(rounded.frag)
+enka_shader(gradtext.frag)
 
 target_link_libraries(EnkaLauncher PRIVATE
     Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Qml Qt6::Quick Qt6::QuickControls2

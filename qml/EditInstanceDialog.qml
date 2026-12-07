@@ -18,32 +18,31 @@ GDialog {
 
     contentItem: ColumnLayout {
         spacing: 14
-        Text { text: "Edit instance"; color: Theme.text; font.pixelSize: 21; font.weight: Font.DemiBold; font.family: Theme.head }
+        Text { text: "Изменить сборку"; color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold; font.family: Theme.head }
 
-        GField { id: nameField; Layout.fillWidth: true; placeholder: "Name" }
+        GField { id: nameField; Layout.fillWidth: true; placeholder: "Название" }
 
-        Text { text: "Accent colour"; color: Theme.dim; font.pixelSize: 12 }
+        Text { text: "Цвет плитки"; color: Theme.dim; font.pixelSize: 12 }
         Flow {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 10
             Repeater {
-                model: 12
+                model: 8
                 delegate: Rectangle {
-                    width: 30; height: 30; radius: 15
-                    readonly property int idx: index * 5 + 1
-                    color: Qt.hsla(((idx * 0.137) % 1), 0.72, 0.5, 1)
-                    border.width: dlg.colorIdx === idx ? 2 : 0
+                    width: 34; height: 34; radius: 12
+                    color: Theme.tile(index)
+                    border.width: dlg.colorIdx % 8 === index ? 2 : 0
                     border.color: "white"
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dlg.colorIdx = parent.idx }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dlg.colorIdx = index }
                 }
             }
         }
 
         RowLayout {
-            Text { text: "Memory"; color: Theme.dim; font.pixelSize: 12 }
+            Text { text: "Память"; color: Theme.dim; font.pixelSize: 12 }
             Item { Layout.fillWidth: true }
             Text {
-                text: dlg.memory === 0 ? "Global default (" + Config.memoryMb + " MB)" : dlg.memory + " MB"
+                text: dlg.memory === 0 ? "Как в настройках (" + Config.memoryMb + " МБ)" : dlg.memory + " МБ"
                 color: Theme.text
                 font.pixelSize: 13
             }
@@ -58,9 +57,9 @@ GDialog {
         RowLayout {
             Layout.topMargin: 6
             Item { Layout.fillWidth: true }
-            GButton { text: "Cancel"; onClicked: dlg.close() }
+            GButton { text: "Отмена"; onClicked: dlg.close() }
             GButton {
-                text: "Save"
+                text: "Сохранить"
                 primary: true
                 onClicked: { Instances.update(dlg.target, nameField.text, dlg.memory, dlg.colorIdx); dlg.close() }
             }

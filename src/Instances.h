@@ -18,6 +18,7 @@ struct Instance {
 class InstanceModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(QString totalText READ totalText NOTIFY totalChanged)
 
 public:
     enum Roles { IdRole = Qt::UserRole + 1, NameRole, VersionRole, LoaderRole, PlaytimeRole,
@@ -45,11 +46,13 @@ public:
     Q_INVOKABLE void openFolder(const QString &id) const;
     Q_INVOKABLE static QString formatPlaytime(qint64 seconds);
 
+    QString totalText() const;
     const Instance *find(const QString &id) const;
     void addPlaytime(const QString &id, qint64 seconds);
 
 signals:
     void countChanged();
+    void totalChanged();
 
 private:
     int indexOf(const QString &id) const;

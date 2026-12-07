@@ -1,5 +1,7 @@
+#include "Accounts.h"
 #include "Config.h"
 #include "Game.h"
+#include "Loaders.h"
 #include "Instances.h"
 #include "Modrinth.h"
 #include "Net.h"
@@ -17,6 +19,7 @@
 #include <QTimer>
 
 int main(int argc, char *argv[]) {
+    QQuickWindow::setDefaultAlphaBuffer(true); // transparent, rounded frameless window
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("EnkaLauncher"));
     app.setApplicationVersion(QStringLiteral("1.0.0"));
@@ -40,7 +43,9 @@ int main(int argc, char *argv[]) {
         theme.setHeadFamily(QFontDatabase::applicationFontFamilies(fid).first());
     VersionModel versions(&config);
     InstanceModel instances(&config);
-    Game game(&config, &instances, &versions);
+    AccountManager accounts(&config);
+    Loaders loaders;
+    Game game(&config, &instances, &versions, &accounts, &loaders);
     ModsModel mods(&config, &instances);
 
     QQmlApplicationEngine engine;
@@ -51,6 +56,8 @@ int main(int argc, char *argv[]) {
     ctx->setContextProperty("Instances", &instances);
     ctx->setContextProperty("Game", &game);
     ctx->setContextProperty("Mods", &mods);
+    ctx->setContextProperty("Accounts", &accounts);
+    ctx->setContextProperty("Loaders", &loaders);
     ctx->setContextProperty("StartPage", cli.value(shotPage).toInt());
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,

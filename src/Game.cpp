@@ -6,10 +6,12 @@
 #include <QPointer>
 #include <QRegularExpression>
 
-Game::Game(Config *cfg, InstanceModel *instances, VersionModel *versions, QObject *parent)
-    : QObject(parent), m_cfg(cfg), m_instances(instances) {
-    m_installer = new Installer(cfg, versions, this);
+Game::Game(Config *cfg, InstanceModel *instances, VersionModel *versions, AccountManager *accounts,
+           Loaders *loaders, QObject *parent)
+    : QObject(parent), m_cfg(cfg), m_accounts(accounts), m_instances(instances) {
     m_java = new JavaManager(cfg, this);
+    m_installer = new Installer(cfg, versions, loaders, m_java, this);
+    connect(m_installer, &Installer::log, this, &Game::appendLog);
 
     connect(m_installer, &Installer::status, this, &Game::setStatus);
     connect(m_installer, &Installer::progress, this, [this](double p) {
@@ -57,7 +59,7 @@ void Game::launch(const QString &id) {
     m_activeName = i->name;
     m_busy = true;
     m_progress = 0;
-    m_status = tr("Preparing…");
+    m_status = tr("Подготовка…");
     emit progressChanged();
     emit stateChanged();
     appendLog(QStringLiteral("\n=== %1 — Minecraft %2 (%3) ===\n").arg(i->name, i->version, i->loader));
@@ -86,7 +88,7 @@ void Game::onPrepared(const Prepared &p) {
         return;
     }
     m_prep = p;
-    setStatus(tr("Looking for Java %1…").arg(p.javaMajor));
+    setStatus(tr("Ищу Java %1…").arg(p.javaMajor));
     const QString user = m_inst.javaPath.isEmpty() ? m_cfg->javaPath() : m_inst.javaPath;
     m_java->find(p.javaMajor, user, [this](QString path, int major) {
         if (!m_busy) return;
@@ -95,7 +97,7 @@ void Game::onPrepared(const Prepared &p) {
             startProcess(path);
             return;
         }
-        setStatus(tr("Downloading Java %1…").arg(m_prep.javaMajor));
+        setStatus(tr("Скачиваю Java %1…").arg(m_prep.javaMajor));
         appendLog(QStringLiteral("No suitable Java found, downloading Temurin %1…\n").arg(m_prep.javaMajor));
         connect(m_java, &JavaManager::installProgress, this, [this](double f) {
             m_progress = f;
@@ -116,18 +118,32 @@ void Game::onPrepared(const Prepared &p) {
 }
 
 void Game::startProcess(const QString &java) {
+    setStatus(tr("Вход в аккаунт…"));
+    m_accounts->prepareLaunch([this, java](const AuthInfo &auth) {
+        if (!m_busy) return;
+        if (!auth.ok) {
+            appendLog("ERROR: " + auth.error + "\n");
+            finish({});
+            emit failed(auth.error);
+            return;
+        }
+        doStart(java, auth);
+    });
+}
+
+void Game::doStart(const QString &java, const AuthInfo &auth) {
     const Prepared &p = m_prep;
     const QString gameDir = m_instances->gameDir(m_inst.id);
     const int mem = m_inst.memoryMb > 0 ? m_inst.memoryMb : m_cfg->memoryMb();
 
     const QHash<QString, QString> vars = {
-        {"auth_player_name", m_cfg->username()},
-        {"auth_uuid", m_cfg->uuid()},
-        {"auth_access_token", "0"},
-        {"auth_session", "0"},
+        {"auth_player_name", auth.name},
+        {"auth_uuid", auth.uuid},
+        {"auth_access_token", auth.token},
+        {"auth_session", auth.token},
         {"auth_xuid", "0"},
         {"clientid", "0"},
-        {"user_type", "legacy"},
+        {"user_type", auth.userType},
         {"user_properties", "{}"},
         {"version_name", p.versionName},
         {"version_type", p.versionType},
@@ -176,7 +192,7 @@ void Game::startProcess(const QString &java) {
     });
     connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart) return;
-        const QString msg = tr("Could not start Java: %1").arg(m_proc->errorString());
+        const QString msg = tr("Не удалось запустить Java: %1").arg(m_proc->errorString());
         appendLog("ERROR: " + msg + "\n");
         m_proc->deleteLater();
         m_proc = nullptr;
@@ -191,13 +207,13 @@ void Game::startProcess(const QString &java) {
         m_proc = nullptr;
         finish({});
         if (st == QProcess::CrashExit || code != 0)
-            emit failed(tr("The game exited with code %1. See the Console for details.").arg(code));
+            emit failed(tr("Игра завершилась с кодом %1. Подробности — в консоли.").arg(code));
     });
 
     m_clock.start();
     m_progress = 1;
     emit progressChanged();
-    setStatus(tr("Running %1").arg(m_inst.name));
+    setStatus(tr("Игра запущена: %1").arg(m_inst.name));
     appendLog(QStringLiteral("Launching %1 (%2 MB)\n").arg(p.mainClass).arg(mem));
     m_proc->start();
     emit stateChanged();

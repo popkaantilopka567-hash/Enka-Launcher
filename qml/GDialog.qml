@@ -14,11 +14,11 @@ Popup {
     anchors.centerIn: Overlay.overlay
     width: Math.min(dialogWidth, (Overlay.overlay ? Overlay.overlay.width : dialogWidth) - 32)
 
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
+    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55); radius: 30 }
 
     background: Rectangle {
-        radius: 24
-        color: Qt.rgba(0.05, 0.05, 0.08, 0.93)
+        radius: 26
+        color: Qt.rgba(0.04, 0.05, 0.06, 0.97)
         border.width: 1
         border.color: Theme.stroke
     }

@@ -51,6 +51,7 @@ void Config::load() {
     m_theme = o.value("theme").toInt(0);
     m_animations = o.value("animations").toBool(true);
     m_bgImage = o.value("bgImage").toBool(true);
+    m_msClientId = o.value("msClientId").toString();
     m_maxDownloads = o.value("maxDownloads").toInt(8);
 }
 
@@ -62,6 +63,7 @@ void Config::save() const {
     o["theme"] = m_theme;
     o["animations"] = m_animations;
     o["bgImage"] = m_bgImage;
+    o["msClientId"] = m_msClientId;
     o["maxDownloads"] = m_maxDownloads;
     Net::writeJsonFile(m_dataDir + "/config.json", o);
 }
@@ -100,6 +102,12 @@ void Config::setTheme(int v) {
 void Config::setAnimations(bool v) {
     if (v == m_animations) return;
     m_animations = v;
+    touch();
+}
+void Config::setMsClientId(const QString &v) {
+    const QString t = v.trimmed();
+    if (t == m_msClientId) return;
+    m_msClientId = t;
     touch();
 }
 void Config::setBgImage(bool v) {

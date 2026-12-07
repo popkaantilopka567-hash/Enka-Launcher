@@ -16,17 +16,14 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Column {
-                Text { text: "Screenshots"; color: Theme.text; font.pixelSize: 28; font.weight: Font.Bold; font.family: Theme.head }
-                Text {
-                    text: page.shots.length === 0 ? "F2 in game saves a screenshot here" : page.shots.length + " screenshots"
-                    color: Theme.dim
-                    font.pixelSize: 13
-                }
+            Text {
+                text: page.shots.length === 0 ? "F2 в игре сохраняет скриншот сюда" : "Скриншотов: " + page.shots.length
+                color: Theme.dim
+                font.pixelSize: 13
+                Layout.fillWidth: true
             }
-            Item { Layout.fillWidth: true }
-            GButton { text: "Refresh"; onClicked: page.refresh() }
-            GButton { text: "Open folder"; icon: "camera"; enabled: page.inst.length > 0; onClicked: Instances.openScreenshotsFolder(page.inst) }
+            GButton { text: "Обновить"; onClicked: page.refresh() }
+            GButton { text: "Открыть папку"; icon: "camera"; enabled: page.inst.length > 0; onClicked: Instances.openScreenshotsFolder(page.inst) }
         }
 
         Flickable {
@@ -94,7 +91,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: grid.count === 0
-                text: Instances.count === 0 ? "Create an instance first" : "No screenshots yet"
+                text: Instances.count === 0 ? "Сначала создайте сборку" : "Скриншотов пока нет"
                 color: Theme.dim
                 font.pixelSize: 14
             }

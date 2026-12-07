@@ -1,8 +1,10 @@
 #pragma once
+#include "Accounts.h"
 #include "Config.h"
 #include "Installer.h"
 #include "Instances.h"
 #include "JavaManager.h"
+#include "Loaders.h"
 #include "Versions.h"
 
 #include <QElapsedTimer>
@@ -20,7 +22,8 @@ class Game : public QObject {
     Q_PROPERTY(QString activeName READ activeName NOTIFY stateChanged)
 
 public:
-    Game(Config *cfg, InstanceModel *instances, VersionModel *versions, QObject *parent = nullptr);
+    Game(Config *cfg, InstanceModel *instances, VersionModel *versions, AccountManager *accounts,
+         Loaders *loaders, QObject *parent = nullptr);
 
     bool busy() const { return m_busy; }
     bool running() const { return m_proc && m_proc->state() != QProcess::NotRunning; }
@@ -43,12 +46,14 @@ signals:
 private:
     void onPrepared(const Prepared &p);
     void startProcess(const QString &java);
+    void doStart(const QString &java, const AuthInfo &auth);
     void finish(const QString &status);
     void setStatus(const QString &s);
     void appendLog(const QString &s);
     void flushLog();
 
     Config *m_cfg;
+    AccountManager *m_accounts;
     InstanceModel *m_instances;
     Installer *m_installer;
     JavaManager *m_java;

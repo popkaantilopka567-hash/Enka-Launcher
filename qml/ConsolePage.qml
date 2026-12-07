@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls.Basic
+import QtQuick.Controls
 import QtQuick.Layouts
 
 Item {
@@ -7,28 +7,26 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 16
+        spacing: 12
 
         RowLayout {
             Layout.fillWidth: true
-            Column {
-                Text { text: "Console"; color: Theme.text; font.pixelSize: 28; font.weight: Font.Bold; font.family: Theme.head }
-                Text {
-                    text: Game.running ? "Running — " + Game.activeName : (Game.busy ? Game.status : "Game output appears here")
-                    color: Theme.dim
-                    font.pixelSize: 13
-                }
+            Text {
+                text: Game.running ? "Запущено — " + Game.activeName : (Game.busy ? Game.status : "Здесь появится вывод игры")
+                color: Theme.dim
+                font.pixelSize: 13
+                elide: Text.ElideRight
+                Layout.fillWidth: true
             }
-            Item { Layout.fillWidth: true }
-            GButton { text: "Copy all"; onClicked: { area.selectAll(); area.copy(); area.deselect() } }
-            GButton { text: "Clear"; onClicked: Game.clearLog() }
+            GButton { text: "Копировать"; onClicked: { area.selectAll(); area.copy(); area.deselect() } }
+            GButton { text: "Очистить"; onClicked: Game.clearLog() }
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 16
-            color: Qt.rgba(0, 0, 0, 0.38)
+            color: Qt.rgba(1, 1, 1, 0.035)
             border.width: 1
             border.color: Theme.stroke
             clip: true

@@ -6,14 +6,15 @@ Item {
     property string inst: win.modsInstance
     property bool browse: true
     property var installedList: []
+    readonly property var current: inst.length ? Instances.get(inst) : ({})
+    readonly property string loaderName: current.loader === "fabric" ? "Fabric" : current.loader === "quilt" ? "Quilt"
+        : current.loader === "forge" ? "Forge" : current.loader === "neoforge" ? "NeoForge" : "Vanilla"
 
     function refreshInstalled() { installedList = Mods.installed(inst) }
     function runSearch() { if (inst.length) Mods.search(searchField.text, inst) }
 
     Component.onCompleted: {
-        // default to the first instance in the list
-        if (inst.length === 0)
-            inst = Instances.firstId()
+        if (inst.length === 0) inst = Instances.firstId()
         refreshInstalled()
         if (browse) runSearch()
     }
@@ -23,19 +24,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 16
+        spacing: 12
 
-        RowLayout {
-            Layout.fillWidth: true
-            Column {
-                Text { text: "Mods"; color: Theme.text; font.pixelSize: 28; font.weight: Font.Bold; font.family: Theme.head }
-                Text { text: "Modrinth · Fabric"; color: Theme.dim; font.pixelSize: 13 }
-            }
-            Item { Layout.fillWidth: true }
-            GButton { text: "Open mods folder"; enabled: page.inst.length > 0; onClicked: Mods.openFolder(page.inst) }
-        }
-
-        // instance picker
         Flickable {
             Layout.fillWidth: true
             Layout.preferredHeight: 34
@@ -48,7 +38,7 @@ Item {
                 Repeater {
                     model: Instances
                     delegate: GChip {
-                        text: model.name + "  ·  " + model.version + (model.loader === "fabric" ? "" : "  (vanilla)")
+                        text: model.name + "  ·  " + model.version + (model.loader === "vanilla" ? "  (без модов)" : "")
                         checked: model.iid === page.inst
                         onClicked: page.inst = model.iid
                     }
@@ -58,21 +48,22 @@ Item {
 
         RowLayout {
             spacing: 8
-            GChip { text: "Browse"; checked: page.browse; onClicked: { page.browse = true; page.runSearch() } }
-            GChip { text: "Installed (" + page.installedList.length + ")"; checked: !page.browse; onClicked: { page.browse = false; page.refreshInstalled() } }
+            GChip { text: "Каталог"; checked: page.browse; onClicked: { page.browse = true; page.runSearch() } }
+            GChip { text: "Установлено (" + page.installedList.length + ")"; checked: !page.browse; onClicked: { page.browse = false; page.refreshInstalled() } }
+            Text { text: "Modrinth · " + page.loaderName; color: Theme.dim; font.pixelSize: 12; Layout.leftMargin: 6 }
             Item { Layout.fillWidth: true }
             GField {
                 id: searchField
                 visible: page.browse
-                Layout.preferredWidth: 260
+                Layout.preferredWidth: 220
                 implicitHeight: 34
                 radius: 17
-                placeholder: "Search mods…  (Enter)"
+                placeholder: "Поиск модов…  (Enter)"
                 onAccepted: page.runSearch()
             }
+            GButton { visible: !page.browse; text: "Папка модов"; enabled: page.inst.length > 0; onClicked: Mods.openFolder(page.inst) }
         }
 
-        // ---- browse ----
         ListView {
             id: results
             visible: page.browse
@@ -84,17 +75,17 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             delegate: Rectangle {
                 width: results.width
-                height: 76
-                radius: 16
-                color: Qt.rgba(1, 1, 1, rowMa.containsMouse ? 0.07 : 0.04)
+                height: 74
+                radius: 18
+                color: Qt.rgba(1, 1, 1, rowMa.containsMouse ? 0.08 : 0.045)
                 border.width: 1
                 border.color: Theme.stroke
                 MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true }
 
                 Rectangle {
                     id: iconBox
-                    x: 12; y: 12
-                    width: 52; height: 52; radius: 13
+                    x: 11; y: 11
+                    width: 52; height: 52; radius: 14
                     color: Qt.rgba(1, 1, 1, 0.08)
                     clip: true
                     Image {
@@ -116,18 +107,10 @@ Item {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: model.title + "  "
+                        text: model.title + "   " + model.author + " · " + (model.downloads >= 1000000 ? (model.downloads / 1000000).toFixed(1) + " млн" : model.downloads >= 1000 ? Math.round(model.downloads / 1000) + " тыс." : model.downloads)
                         color: Theme.text
-                        font.pixelSize: 15
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: parent.contentWidth
-                            text: "by " + model.author + "  ·  " + (model.downloads >= 1000000 ? (model.downloads / 1000000).toFixed(1) + "M" : model.downloads >= 1000 ? Math.round(model.downloads / 1000) + "k" : model.downloads) + " downloads"
-                            color: Theme.dim
-                            font.pixelSize: 12
-                            font.weight: Font.Normal
-                        }
                     }
                     Text {
                         width: parent.width
@@ -136,7 +119,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: model.desc
                         color: Theme.dim
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                     }
                 }
                 GButton {
@@ -144,24 +127,21 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Mods.installing ? "…" : "Install"
+                    text: Mods.installing ? "…" : "Установить"
                     primary: true
                     enabled: !Mods.installing
                     onClicked: Mods.install(model.pid, page.inst)
                 }
             }
-
             Text {
                 anchors.centerIn: parent
                 visible: results.count === 0
-                text: Instances.count === 0 ? "Create an instance first"
-                    : Mods.loading ? "Searching…" : "No results"
+                text: Instances.count === 0 ? "Сначала создайте сборку" : Mods.loading ? "Ищу…" : "Ничего не найдено"
                 color: Theme.dim
                 font.pixelSize: 14
             }
         }
 
-        // ---- installed ----
         ListView {
             id: installedView
             visible: !page.browse
@@ -174,8 +154,8 @@ Item {
             delegate: Rectangle {
                 width: installedView.width
                 height: 52
-                radius: 14
-                color: Qt.rgba(1, 1, 1, 0.04)
+                radius: 16
+                color: Qt.rgba(1, 1, 1, 0.045)
                 border.width: 1
                 border.color: Theme.stroke
                 Text {
@@ -203,7 +183,7 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     implicitHeight: 32
-                    text: "Remove"
+                    text: "Удалить"
                     danger: true
                     padding: 14
                     onClicked: Mods.remove(page.inst, modelData.file)
@@ -212,7 +192,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: installedView.count === 0
-                text: "No mods installed"
+                text: "Модов нет"
                 color: Theme.dim
                 font.pixelSize: 14
             }

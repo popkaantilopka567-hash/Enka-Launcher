@@ -13,6 +13,7 @@ class Config : public QObject {
     Q_PROPERTY(bool animations READ animations WRITE setAnimations NOTIFY changed)
     Q_PROPERTY(bool bgImage READ bgImage WRITE setBgImage NOTIFY changed)
     Q_PROPERTY(int maxDownloads READ maxDownloads WRITE setMaxDownloads NOTIFY changed)
+    Q_PROPERTY(QString msClientId READ msClientId WRITE setMsClientId NOTIFY changed)
     Q_PROPERTY(QString dataDir READ dataDir CONSTANT)
 
 public:
@@ -26,6 +27,7 @@ public:
     bool animations() const { return m_animations; }
     bool bgImage() const { return m_bgImage; }
     int maxDownloads() const { return m_maxDownloads; }
+    QString msClientId() const { return m_msClientId; }
     QString dataDir() const { return m_dataDir; }
 
     void setUsername(const QString &v);
@@ -34,6 +36,7 @@ public:
     void setTheme(int v);
     void setAnimations(bool v);
     void setBgImage(bool v);
+    void setMsClientId(const QString &v);
     void setMaxDownloads(int v);
 
     // <dataDir>/<sub>, created on demand
@@ -56,6 +59,7 @@ private:
     int m_theme = 0;
     bool m_animations = true;
     bool m_bgImage = true;
+    QString m_msClientId;
     int m_maxDownloads = 8;
     QTimer m_saveTimer;
 };

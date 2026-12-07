@@ -5,22 +5,23 @@
 #include <QObject>
 #include <QStringList>
 
-// Colour palette for the mesh gradient and UI chrome. Follows Config::theme.
+// Palette. The background is an image; non-default themes recolour it in the shader (tint)
+// and change the accent colour used by buttons, chips and gradient headings.
 class Theme : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QColor base MEMBER m_base NOTIFY changed)
-    Q_PROPERTY(QColor c0 MEMBER m_c0 NOTIFY changed)
-    Q_PROPERTY(QColor c1 MEMBER m_c1 NOTIFY changed)
-    Q_PROPERTY(QColor c2 MEMBER m_c2 NOTIFY changed)
-    Q_PROPERTY(QColor c3 MEMBER m_c3 NOTIFY changed)
     Q_PROPERTY(QColor accent MEMBER m_accent NOTIFY changed)
+    Q_PROPERTY(QColor accent2 MEMBER m_accent2 NOTIFY changed)
+    Q_PROPERTY(QColor tint MEMBER m_tint NOTIFY changed)
+    Q_PROPERTY(qreal tintAmount MEMBER m_tintAmount NOTIFY changed)
 
+    Q_PROPERTY(QString head MEMBER m_head CONSTANT)
     Q_PROPERTY(QColor text MEMBER m_text CONSTANT)
     Q_PROPERTY(QColor dim MEMBER m_dim CONSTANT)
+    Q_PROPERTY(QColor frame MEMBER m_frame CONSTANT)
+    Q_PROPERTY(QColor panel MEMBER m_panel CONSTANT)
     Q_PROPERTY(QColor glass MEMBER m_glass CONSTANT)
     Q_PROPERTY(QColor stroke MEMBER m_stroke CONSTANT)
     Q_PROPERTY(QColor danger MEMBER m_danger CONSTANT)
-    Q_PROPERTY(QString head MEMBER m_head CONSTANT)
     Q_PROPERTY(QStringList names READ names CONSTANT)
 
 public:
@@ -33,48 +34,46 @@ public:
 
     QStringList names() const {
         QStringList n;
-        for (const auto &p : kPresets)
-            n << QString::fromLatin1(p.name);
+        for (const auto &p : kPresets) n << QString::fromUtf8(p.name);
         return n;
     }
-
-    // Swatch colour i (0..2) of preset `theme`, for the settings chips
-    Q_INVOKABLE QColor swatch(int theme, int i) const {
-        const Preset &p = kPresets[qBound(0, theme, int(std::size(kPresets)) - 1)];
-        const char *c[] = {p.c0, p.c1, p.c2};
-        return QColor(QString::fromLatin1(c[qBound(0, i, 2)]));
+    Q_INVOKABLE QColor swatch(int i) const { return QColor(QString::fromLatin1(kPresets[clampIdx(i)].accent)); }
+    // pastel colours of instance tiles
+    Q_INVOKABLE QColor tile(int i) const {
+        static const char *c[] = {"#cdd3dc", "#ecbdd0", "#bfbdee", "#bde6d6", "#f1d8b0", "#b9dcef", "#e7c4ec", "#d3e8b4"};
+        return QColor(QString::fromLatin1(c[((i % 8) + 8) % 8]));
     }
 
 signals:
     void changed();
 
 private:
-    struct Preset {
-        const char *name, *base, *c0, *c1, *c2, *c3, *accent;
-    };
+    struct Preset { const char *name, *accent, *tint; double amount; };
     static constexpr Preset kPresets[] = {
-        {"Aurora", "#07070d", "#6d28d9", "#0ea5a4", "#ec4899", "#2563eb", "#b9a2ff"},
-        {"Sunset", "#0d0707", "#f97316", "#db2777", "#7c3aed", "#eab308", "#ffb27a"},
-        {"Ocean",  "#050a12", "#0284c7", "#06b6d4", "#4f46e5", "#10b981", "#6fe3ff"},
-        {"Forest", "#050b07", "#16a34a", "#0d9488", "#84cc16", "#0e7490", "#9be79f"},
+        {"Сирень", "#eab5d8", "#000000", 0.0},
+        {"Закат",  "#ffb27a", "#d9602b", 0.85},
+        {"Океан",  "#7fd6ff", "#2b7fd9", 0.85},
+        {"Лес",    "#9be79f", "#2bbf6a", 0.85},
     };
+    static int clampIdx(int i) { return qBound(0, i, int(std::size(kPresets)) - 1); }
 
     void apply(int idx) {
-        const Preset &p = kPresets[qBound(0, idx, int(std::size(kPresets)) - 1)];
-        m_base = QColor(QString::fromLatin1(p.base));
-        m_c0 = QColor(QString::fromLatin1(p.c0));
-        m_c1 = QColor(QString::fromLatin1(p.c1));
-        m_c2 = QColor(QString::fromLatin1(p.c2));
-        m_c3 = QColor(QString::fromLatin1(p.c3));
+        const Preset &p = kPresets[clampIdx(idx)];
         m_accent = QColor(QString::fromLatin1(p.accent));
+        m_accent2 = QColor::fromHsvF(m_accent.hsvHueF(), m_accent.hsvSaturationF() * 0.35, 1.0);
+        m_tint = QColor(QString::fromLatin1(p.tint));
+        m_tintAmount = p.amount;
         emit changed();
     }
 
     QString m_head;
-    QColor m_base, m_c0, m_c1, m_c2, m_c3, m_accent;
+    QColor m_accent, m_accent2, m_tint;
+    qreal m_tintAmount = 0;
     QColor m_text{244, 244, 250};
-    QColor m_dim{244, 244, 250, 150};
-    QColor m_glass{10, 10, 18, 92};
-    QColor m_stroke{255, 255, 255, 30};
+    QColor m_dim{244, 244, 250, 140};
+    QColor m_frame{5, 9, 9};
+    QColor m_panel{3, 6, 6};
+    QColor m_glass{255, 255, 255, 14};
+    QColor m_stroke{255, 255, 255, 26};
     QColor m_danger{255, 120, 130};
 };

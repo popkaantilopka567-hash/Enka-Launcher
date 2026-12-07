@@ -90,13 +90,14 @@ QString InstanceModel::create(const QString &name, const QString &version, const
     i.name = name.trimmed().isEmpty() ? version : name.trimmed();
     i.version = version;
     i.loader = loader;
-    i.color = int(QRandomGenerator::global()->bounded(64));
+    i.color = m_items.size() % 8;
     QDir().mkpath(instDir(i.id) + "/.minecraft");
     save(i);
     beginInsertRows({}, 0, 0);
     m_items.prepend(i);
     endInsertRows();
     emit countChanged();
+    emit totalChanged();
     return i.id;
 }
 
@@ -108,6 +109,7 @@ void InstanceModel::remove(const QString &id) {
     endRemoveRows();
     QDir(instDir(id)).removeRecursively();
     emit countChanged();
+    emit totalChanged();
 }
 
 void InstanceModel::update(const QString &id, const QString &name, int memoryMb, int color) {
@@ -146,12 +148,20 @@ void InstanceModel::addPlaytime(const QString &id, qint64 seconds) {
     i.lastPlayed = QDateTime::currentSecsSinceEpoch();
     save(i);
     emit dataChanged(index(r), index(r));
+    emit totalChanged();
 }
 
 QString InstanceModel::formatPlaytime(qint64 s) {
-    if (s < 60) return s == 0 ? QStringLiteral("Never played") : QStringLiteral("< 1 min");
+    if (s < 60) return s == 0 ? QStringLiteral("Не запускалась") : QStringLiteral("< 1 мин");
     const qint64 m = s / 60, h = m / 60;
-    return h > 0 ? QString("%1 h %2 min").arg(h).arg(m % 60) : QString("%1 min").arg(m);
+    return h > 0 ? QString("%1 ч %2 мин").arg(h).arg(m % 60) : QString("%1 мин").arg(m);
+}
+
+QString InstanceModel::totalText() const {
+    qint64 s = 0;
+    for (const Instance &i : m_items) s += i.playtime;
+    const qint64 m = s / 60, h = m / 60, d = h / 24;
+    return QString("%1д %2ч %3м").arg(d).arg(h % 24).arg(m % 60);
 }
 
 QVariantList InstanceModel::screenshots(const QString &id) const {
