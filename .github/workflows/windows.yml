@@ -1,0 +1,29 @@
+name: Windows build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.2'
+          arch: 'win64_msvc2019_64'
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Deploy
+        shell: bash
+        run: |
+          mkdir dist
+          cp build/bin/EnkaLauncher.exe dist/
+          windeployqt --qmldir qml --release --no-translations dist/EnkaLauncher.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnkaLauncher-windows
+          path: dist
