@@ -11,6 +11,7 @@ jobs:
         with:
           version: '6.7.2'
           arch: 'win64_msvc2019_64'
+          modules: 'qtshadertools'
           cache: true
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Build
